@@ -5,8 +5,8 @@ A small demo of [Omen](https://github.com/fasteque/omen-http). Omen reads HTTP r
 
 The demo uses the published artifacts from Maven Central:
 
-- `ch.fasteque.omen:omen-okhttp:0.2.0` (brings OkHttp 5)
-- `ch.fasteque.omen:omen-spring:0.2.0`, with `org.springframework:spring-web:7.1.0` for `RestClient`
+- `ch.fasteque.omen:omen-okhttp:0.3.0` (brings OkHttp 5)
+- `ch.fasteque.omen:omen-spring:0.3.0`, with `org.springframework:spring-web:7.1.0` for `RestClient`
 
 ## Requirements
 
