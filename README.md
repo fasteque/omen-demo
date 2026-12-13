@@ -22,6 +22,8 @@ The demo uses the published artifacts from Maven Central:
 
 `./gradlew build` compiles the project without running the demo; CI runs only that.
 
+The demo calls httpbin.org, so a network error there can occasionally make a run fail; just run it again.
+
 ## What it does
 
 All the code is in [`OmenDemo.java`](src/main/java/ch/fasteque/omen/demo/OmenDemo.java). It calls
