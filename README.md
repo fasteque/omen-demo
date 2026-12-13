@@ -65,3 +65,7 @@ The rate-limit preset is active but logs nothing here, because httpbin sends no 
 
 Omen logs through `System.Logger`, which uses `java.util.logging` unless a bridge to SLF4J or Log4j is on the
 classpath. The demo sets a one-line log format so each warning fits on one line.
+
+## License
+
+Apache License 2.0. See [LICENSE](LICENSE).
