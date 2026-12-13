@@ -7,6 +7,7 @@ The demo uses the published artifacts from Maven Central:
 
 - `ch.fasteque.omen:omen-okhttp:0.3.0` (brings OkHttp 5)
 - `ch.fasteque.omen:omen-spring:0.3.0`, with `org.springframework:spring-web:7.1.0` for `RestClient`
+- `ch.fasteque.omen:omen-micrometer:0.3.0`, with `io.micrometer:micrometer-core:1.18.0`
 
 ## Requirements
 
@@ -34,6 +35,9 @@ uses this to get a `Deprecation` date in 2023 (the API is already deprecated) an
    rule, level and endpoint.
 4. **Strict mode** (`.strict()`): the same call fails. OkHttp throws `OmenStrictModeIOException` and
    `RestClient` throws `OmenStrictModeException`.
+5. **Metrics**: register `OmenMetrics` with a Micrometer `SimpleMeterRegistry` as a match listener
+   (`.matchListener(...)`) and call the URL three times. The log warns once, but the `omen.matches` counter
+   reaches 3: metrics count every call.
 
 Each step builds a new Omen instance. Omen remembers what it has already reported, so a shared instance would
 stay silent after the first warning.
@@ -59,6 +63,16 @@ stay silent after the first warning.
 == Step 4: strict mode
     OkHttp threw OmenStrictModeIOException: Omen strict mode: 1 notice(s): [deprecation WARN] API deprecated since 2023-06-30T23:59:59Z; sunset at 2031-12-31T23:59:59Z
     RestClient threw OmenStrictModeException: Omen strict mode: 1 notice(s): [deprecation WARN] API deprecated since 2023-06-30T23:59:59Z; sunset at 2031-12-31T23:59:59Z
+
+== Step 5: metrics -> logs once, counts every call
+  call 1:
+    [WARNING] ch.fasteque.omen: omen[deprecation] API deprecated since 2023-06-30T23:59:59Z; sunset at 2031-12-31T23:59:59Z on GET httpbin.org/response-headers (status 200)
+    response: 200
+  call 2:
+    response: 200
+  call 3:
+    response: 200
+    omen.matches count: 3
 ```
 
 The rate-limit preset is active but logs nothing here, because httpbin sends no rate-limit headers.

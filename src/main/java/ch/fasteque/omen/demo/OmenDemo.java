@@ -5,7 +5,11 @@ import ch.fasteque.omen.OmenStrictModeException;
 import ch.fasteque.omen.okhttp.OmenInterceptor;
 import ch.fasteque.omen.okhttp.OmenStrictModeIOException;
 import ch.fasteque.omen.preset.Presets;
+import ch.fasteque.omen.micrometer.OmenMetrics;
 import ch.fasteque.omen.spring.OmenClientHttpRequestInterceptor;
+import io.micrometer.core.instrument.Counter;
+import io.micrometer.core.instrument.MeterRegistry;
+import io.micrometer.core.instrument.simple.SimpleMeterRegistry;
 import okhttp3.OkHttpClient;
 import okhttp3.Request;
 import okhttp3.Response;
@@ -17,7 +21,7 @@ import java.nio.charset.StandardCharsets;
 
 /**
  * Omen watches HTTP response headers (Deprecation, Sunset, RateLimit...) and logs a notice
- * when an API you call is being retired or throttled. This demo shows it in four steps.
+ * when an API you call is being retired or throttled. This demo shows it in five steps.
  */
 public class OmenDemo {
 
@@ -96,6 +100,26 @@ public class OmenDemo {
         } catch (OmenStrictModeException e) {
             System.err.println("    RestClient threw " + e.getClass().getSimpleName() + ": " + e.getMessage());
         }
+
+        // Step 5: metrics. OmenMetrics is a match listener: it increments the "omen.matches"
+        // counter on every match, including the repeats the log leaves out.
+        System.err.println("\n== Step 5: metrics -> logs once, counts every call");
+        MeterRegistry registry = new SimpleMeterRegistry();
+        OkHttpClient measured = new OkHttpClient.Builder()
+                .addInterceptor(new OmenInterceptor(Omen.builder()
+                        .preset(Presets.deprecation())
+                        .preset(Presets.rateLimit())
+                        .matchListener(new OmenMetrics(registry))
+                        .build()))
+                .build();
+        for (int call = 1; call <= 3; call++) {
+            System.err.println("  call " + call + ":");
+            callWithOkHttp(measured);
+        }
+        // The counter is tagged by rule, level and host; add up all its series.
+        double matches = registry.find(OmenMetrics.METRIC_NAME).counters().stream()
+                .mapToDouble(Counter::count).sum();
+        System.err.println("    " + OmenMetrics.METRIC_NAME + " count: " + (long) matches);
     }
 
     /** Step 1: deprecation preset (Deprecation, Sunset, Link) + rate-limit preset (RateLimit...). */
