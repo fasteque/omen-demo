@@ -30,6 +30,7 @@ public class OmenDemo {
 
     public static void main(String[] args) throws IOException {
         // Omen logs through System.Logger (java.util.logging by default). One line per notice.
+        // java.util.logging writes to stderr, so the demo prints there too: one stream keeps the order.
         System.setProperty("java.util.logging.SimpleFormatter.format", "    [%4$s] %3$s: %5$s%n");
 
         // Step 1: an Omen instance with the two built-in presets.
@@ -38,35 +39,35 @@ public class OmenDemo {
         Omen omen = newOmen();
 
         // Step 2a: OkHttp. The interceptor only reads response headers; it changes nothing.
-        System.out.println("\n== Step 2a: OkHttp call");
+        System.err.println("\n== Step 2a: OkHttp call");
         OkHttpClient okHttp = new OkHttpClient.Builder()
                 .addInterceptor(new OmenInterceptor(omen))
                 .build();
         callWithOkHttp(okHttp);
 
         // Step 2b: Spring RestClient, with a fresh Omen so its warnings are shown again.
-        System.out.println("\n== Step 2b: Spring RestClient call");
+        System.err.println("\n== Step 2b: Spring RestClient call");
         RestClient restClient = RestClient.builder()
                 .requestInterceptor(new OmenClientHttpRequestInterceptor(newOmen()))
                 .build();
         String status = restClient.get().uri(java.net.URI.create(URL))
                 .retrieve().toBodilessEntity().getStatusCode().toString();
-        System.out.println("    response: " + status);
+        System.err.println("    response: " + status);
 
         // Step 3: same URL twice on the same Omen. Notices are kept once per
         // rule, level and endpoint, so only the first call logs.
-        System.out.println("\n== Step 3: two calls, one Omen -> warns only once");
+        System.err.println("\n== Step 3: two calls, one Omen -> warns only once");
         OkHttpClient once = new OkHttpClient.Builder()
                 .addInterceptor(new OmenInterceptor(newOmen()))
                 .build();
-        System.out.println("  call 1:");
+        System.err.println("  call 1:");
         callWithOkHttp(once);
-        System.out.println("  call 2:");
+        System.err.println("  call 2:");
         callWithOkHttp(once);
 
         // Step 4: strict mode turns a WARN or ERROR notice into a failed call.
         // Handy in tests: the build breaks as soon as you call a deprecated API.
-        System.out.println("\n== Step 4: strict mode");
+        System.err.println("\n== Step 4: strict mode");
         Omen strictOmen = Omen.builder()
                 .preset(Presets.deprecation())
                 .preset(Presets.rateLimit())
@@ -80,7 +81,7 @@ public class OmenDemo {
         try {
             callWithOkHttp(strictOkHttp);
         } catch (OmenStrictModeIOException e) {
-            System.out.println("    OkHttp threw " + e.getClass().getSimpleName() + ": " + e.getMessage());
+            System.err.println("    OkHttp threw " + e.getClass().getSimpleName() + ": " + e.getMessage());
         }
 
         // RestClient fails with OmenStrictModeException, thrown as-is.
@@ -93,7 +94,7 @@ public class OmenDemo {
         try {
             strictRestClient.get().uri(java.net.URI.create(URL)).retrieve().toBodilessEntity();
         } catch (OmenStrictModeException e) {
-            System.out.println("    RestClient threw " + e.getClass().getSimpleName() + ": " + e.getMessage());
+            System.err.println("    RestClient threw " + e.getClass().getSimpleName() + ": " + e.getMessage());
         }
     }
 
@@ -107,7 +108,7 @@ public class OmenDemo {
 
     static void callWithOkHttp(OkHttpClient client) throws IOException {
         try (Response response = client.newCall(new Request.Builder().url(URL).build()).execute()) {
-            System.out.println("    response: " + response.code());
+            System.err.println("    response: " + response.code());
         }
     }
 
